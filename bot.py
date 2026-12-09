@@ -9,8 +9,17 @@ CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 CHANNEL_LINK = "https://t.me/GkGajanandsir"
 STATE_FILE = "seen_pdfs.json"
 
-# यहाँ वही पेज/लिंक रखें जो GitHub रनर से खुलते हों
-PAGES_TO_SCAN = []
+PAGES_TO_SCAN = [
+    {
+        "board": "RAJASTHAN",
+        "url": "https://rajasthangovtjob.com/",
+    },
+    {
+        "board": "RPSC",
+        "url": "https://new.pscnotes.com/index.php/rajasthan/rpsc-senior-teacher/answer-key",
+    },
+]
+
 
 DIRECT_PDF_FEEDS = [
     {
