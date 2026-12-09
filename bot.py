@@ -1,8 +1,8 @@
 import os
 import requests
 
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip()
 CHANNEL_LINK = "https://t.me/GkGajanandsir"
 
 
@@ -19,12 +19,13 @@ def send_test_message():
         "parse_mode": "HTML",
     }
     resp = requests.post(url, data=payload, timeout=30)
-    resp.raise_for_status()
     data = resp.json()
     print("Telegram response:", data)
+    resp.raise_for_status()
     if not data.get("ok"):
         raise RuntimeError(f"Telegram API error: {data}")
 
 
 if __name__ == "__main__":
     send_test_message()
+    
