@@ -9,10 +9,16 @@ CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 CHANNEL_LINK = "https://t.me/GkGajanandsir"
 STATE_FILE = "seen_pdfs.json"
 
-PAGES_TO_SCAN = {
-    "RSSB": "https://rssb.rajasthan.gov.in/",
-    "RPSC": "https://rpsc.rajasthan.gov.in/",
-}
+# यहाँ वही पेज/लिंक रखें जो GitHub रनर से खुलते हों
+PAGES_TO_SCAN = []
+
+DIRECT_PDF_FEEDS = [
+    {
+        "board": "RPSC",
+        "title": "RAS / RTS संयुक्त प्रतियोगी परीक्षा 2026 — आधिकारिक विज्ञप्ति (PDF)",
+        "pdf_url": "https://www.resultbharat.com/NOTICE/RPSC-RAS-2026-Notification.pdf",
+    }
+]
 
 HEADERS = {
     "User-Agent": (
@@ -41,7 +47,7 @@ def send_telegram_pdf(board: str, title: str, pdf_url: str) -> None:
     if not BOT_TOKEN or not CHAT_ID:
         raise RuntimeError("TELEGRAM_BOT_TOKEN या TELEGRAM_CHAT_ID सेट नहीं है।")
 
-    pdf_resp = requests.get(pdf_url, headers=HEADERS, timeout=30)
+    pdf_resp = requests.get(pdf_url, headers=HEADERS, timeout=(10, 30))
     pdf_resp.raise_for_status()
     pdf_bytes = pdf_resp.content
 
@@ -64,7 +70,7 @@ def send_telegram_pdf(board: str, title: str, pdf_url: str) -> None:
             "parse_mode": "HTML",
         },
         files={"document": (filename, pdf_bytes, "application/pdf")},
-        timeout=60,
+        timeout=(10, 60),
     )
     data = resp.json()
     print(f"Sent {pdf_url} -> {data}")
@@ -74,7 +80,7 @@ def send_telegram_pdf(board: str, title: str, pdf_url: str) -> None:
 
 
 def fetch_pdf_links(page_url: str) -> list[tuple[str, str]]:
-    resp = requests.get(page_url, headers=HEADERS, timeout=30)
+    resp = requests.get(page_url, headers=HEADERS, timeout=(10, 20))
     resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
 
@@ -94,7 +100,19 @@ def main() -> None:
     seen = load_seen_pdfs()
     updated = False
 
-    for board, page_url in PAGES_TO_SCAN.items():
+    for item in DIRECT_PDF_FEEDS:
+        pdf_url = item["pdf_url"]
+        if pdf_url not in seen:
+            try:
+                send_telegram_pdf(item["board"], item["title"], pdf_url)
+                seen.add(pdf_url)
+                updated = True
+            except Exception as exc:
+                print(f"Error sending feed PDF ({pdf_url}): {exc}")
+
+    for entry in PAGES_TO_SCAN:
+        board = entry["board"]
+        page_url = entry["url"]
         try:
             pdfs = fetch_pdf_links(page_url)
             for pdf_url, title in pdfs:
