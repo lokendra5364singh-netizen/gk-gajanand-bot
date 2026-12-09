@@ -38,5 +38,3 @@ jobs:
             git commit -m "Update seen_pdfs.json"
             git push
           fi
-          
-# run check
