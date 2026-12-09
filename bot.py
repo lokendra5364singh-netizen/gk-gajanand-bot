@@ -9,7 +9,7 @@ CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 CHANNEL_LINK = "https://t.me/GkGajanandsir"
 STATE_FILE = "seen_pdfs.json"
 
-SOURCES = {
+PAGES_TO_SCAN = {
     "RSSB": "https://rssb.rajasthan.gov.in/",
     "RPSC": "https://rpsc.rajasthan.gov.in/",
 }
@@ -73,15 +73,15 @@ def send_telegram_pdf(board: str, title: str, pdf_url: str) -> None:
         raise RuntimeError(f"Telegram API error: {data}")
 
 
-def fetch_pdf_links(base_url: str) -> list[tuple[str, str]]:
-    resp = requests.get(base_url, headers=HEADERS, timeout=30)
+def fetch_pdf_links(page_url: str) -> list[tuple[str, str]]:
+    resp = requests.get(page_url, headers=HEADERS, timeout=30)
     resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
 
     found: list[tuple[str, str]] = []
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
-        full_url = urljoin(base_url, href)
+        full_url = urljoin(page_url, href)
         if ".pdf" in full_url.lower():
             link_text = a.get_text(" ", strip=True)
             parent_text = a.parent.get_text(" ", strip=True) if a.parent else ""
@@ -94,16 +94,16 @@ def main() -> None:
     seen = load_seen_pdfs()
     updated = False
 
-    for board, base_url in SOURCES.items():
+    for board, page_url in PAGES_TO_SCAN.items():
         try:
-            pdfs = fetch_pdf_links(base_url)
+            pdfs = fetch_pdf_links(page_url)
             for pdf_url, title in pdfs:
                 if pdf_url not in seen:
                     send_telegram_pdf(board, title, pdf_url)
                     seen.add(pdf_url)
                     updated = True
         except Exception as exc:
-            print(f"Error checking {board} ({base_url}): {exc}")
+            print(f"Error checking {board} ({page_url}): {exc}")
 
     if updated:
         save_seen_pdfs(seen)
@@ -111,4 +111,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-        
